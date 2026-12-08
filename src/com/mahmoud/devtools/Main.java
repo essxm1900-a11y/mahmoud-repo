@@ -1,0 +1,597 @@
+package com.mahmoud.devtools;
+
+import android.os.Bundle;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.Spinner;
+import android.widget.TextView;
+import android.widget.Toast;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
+import androidx.fragment.app.FragmentPagerAdapter;
+import androidx.viewpager2.widget.ViewPager2;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.tabs.TabLayout;
+import com.google.android.material.tabs.TabLayoutMediator;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.math.BigInteger;
+import java.net.InetAddress;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.IvParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
+
+public class Main extends Activity {
+    private ViewPager2 viewPager;
+    private BottomNavigationView bottomNav;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+        viewPager = findViewById(R.id.viewPager);
+        bottomNav = findViewById(R.id.bottomNav);
+        viewPager.setAdapter(new ToolsPagerAdapter(getSupportFragmentManager(), getLifecycle()));
+        viewPager.setOffscreenPageLimit(4);
+        bottomNav.setOnItemSelectedListener(item -> {
+            int id = item.getItemId();
+            if (id == R.id.nav_converters) viewPager.setCurrentItem(0);
+            else if (id == R.id.nav_generators) viewPager.setCurrentItem(1);
+            else if (id == R.id.nav_network) viewPager.setCurrentItem(2);
+            else if (id == R.id.nav_crypto) viewPager.setCurrentItem(3);
+            else if (id == R.id.nav_utils) viewPager.setCurrentItem(4);
+            return true;
+        });
+        viewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
+            @Override
+            public void onPageSelected(int position) {
+                bottomNav.getMenu().getItem(position).setChecked(true);
+            }
+        });
+    }
+
+    static class ToolsPagerAdapter extends FragmentPagerAdapter {
+        private final List<Fragment> fragments = new ArrayList<>();
+        private final List<String> titles = new ArrayList<>();
+
+        ToolsPagerAdapter(@NonNull FragmentManager fm, @NonNull androidx.lifecycle.Lifecycle lifecycle) {
+            super(fm, lifecycle);
+            fragments.add(new ConvertersFragment());
+            titles.add("محولات");
+            fragments.add(new GeneratorsFragment());
+            titles.add("مولدات");
+            fragments.add(new NetworkFragment());
+            titles.add("شبكة");
+            fragments.add(new CryptoFragment());
+            titles.add("تشفير");
+            fragments.add(new UtilsFragment());
+            titles.add("أدوات");
+        }
+
+        @NonNull
+        @Override
+        public Fragment createFragment(int position) {
+            return fragments.get(position);
+        }
+
+        @Override
+        public int getItemCount() {
+            return fragments.size();
+        }
+
+        public String getTitle(int position) {
+            return titles.get(position);
+        }
+    }
+
+    // ========== Converters Fragment ==========
+    public static class ConvertersFragment extends Fragment {
+        private Spinner spinnerType;
+        private EditText input;
+        private TextView output;
+        private Button btnConvert;
+
+        @Nullable
+        @Override
+        public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+            View v = inflater.inflate(R.layout.fragment_converters, container, false);
+            spinnerType = v.findViewById(R.id.spinnerType);
+            input = v.findViewById(R.id.input);
+            output = v.findViewById(R.id.output);
+            btnConvert = v.findViewById(R.id.btnConvert);
+
+            String[] types = {"Base64 Encode", "Base64 Decode", "URL Encode", "URL Decode", "Hash MD5", "Hash SHA-1", "Hash SHA-256", "Hash SHA-512", "Hex to Text", "Text to Hex", "Binary to Text", "Text to Binary", "Unix Time to Date", "Date to Unix Time"};
+            spinnerType.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, types));
+
+            btnConvert.setOnClickListener(view -> convert());
+            return v;
+        }
+
+        private void convert() {
+            String in = input.getText().toString();
+            String type = spinnerType.getSelectedItem().toString();
+            String result = "";
+            try {
+                switch (type) {
+                    case "Base64 Encode": result = Base64.getEncoder().encodeToString(in.getBytes(StandardCharsets.UTF_8)); break;
+                    case "Base64 Decode": result = new String(Base64.getDecoder().decode(in), StandardCharsets.UTF_8); break;
+                    case "URL Encode": result = java.net.URLEncoder.encode(in, "UTF-8"); break;
+                    case "URL Decode": result = java.net.URLDecoder.decode(in, "UTF-8"); break;
+                    case "Hash MD5": result = hash(in, "MD5"); break;
+                    case "Hash SHA-1": result = hash(in, "SHA-1"); break;
+                    case "Hash SHA-256": result = hash(in, "SHA-256"); break;
+                    case "Hash SHA-512": result = hash(in, "SHA-512"); break;
+                    case "Hex to Text": result = hexToText(in); break;
+                    case "Text to Hex": result = textToHex(in); break;
+                    case "Binary to Text": result = binaryToText(in); break;
+                    case "Text to Binary": result = textToBinary(in); break;
+                    case "Unix Time to Date": result = unixToDate(in); break;
+                    case "Date to Unix Time": result = dateToUnix(in); break;
+                }
+            } catch (Exception e) {
+                result = "خطأ: " + e.getMessage();
+            }
+            output.setText(result);
+        }
+
+        private String hash(String s, String algo) throws NoSuchAlgorithmException {
+            MessageDigest md = MessageDigest.getInstance(algo);
+            byte[] digest = md.digest(s.getBytes(StandardCharsets.UTF_8));
+            return String.format(Locale.US, "%0" + (digest.length * 2) + "x", new BigInteger(1, digest));
+        }
+
+        private String hexToText(String hex) {
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < hex.length(); i += 2) {
+                sb.append((char) Integer.parseInt(hex.substring(i, i + 2), 16));
+            }
+            return sb.toString();
+        }
+
+        private String textToHex(String s) {
+            StringBuilder sb = new StringBuilder();
+            for (byte b : s.getBytes(StandardCharsets.UTF_8)) {
+                sb.append(String.format("%02x", b));
+            }
+            return sb.toString();
+        }
+
+        private String binaryToText(String bin) {
+            StringBuilder sb = new StringBuilder();
+            String[] parts = bin.split("\\s+");
+            for (String p : parts) {
+                if (!p.isEmpty()) sb.append((char) Integer.parseInt(p, 2));
+            }
+            return sb.toString();
+        }
+
+        private String textToBinary(String s) {
+            StringBuilder sb = new StringBuilder();
+            for (byte b : s.getBytes(StandardCharsets.UTF_8)) {
+                sb.append(String.format("%8s", Integer.toBinaryString(b & 0xFF)).replace(' ', '0')).append(" ");
+            }
+            return sb.toString().trim();
+        }
+
+        private String unixToDate(String unix) {
+            try {
+                long ts = Long.parseLong(unix) * 1000;
+                return new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).format(new java.util.Date(ts));
+            } catch (Exception e) {
+                return "تنسيق غير صحيح";
+            }
+        }
+
+        private String dateToUnix(String date) {
+            try {
+                java.util.Date d = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.getDefault()).parse(date);
+                return String.valueOf(d.getTime() / 1000);
+            } catch (Exception e) {
+                return "تنسيق غير صحيح (yyyy-MM-dd HH:mm:ss)";
+            }
+        }
+    }
+
+    // ========== Generators Fragment ==========
+    public static class GeneratorsFragment extends Fragment {
+        private Spinner spinnerGen;
+        private EditText inputParam;
+        private TextView output;
+        private Button btnGenerate;
+        private final SecureRandom random = new SecureRandom();
+
+        @Nullable
+        @Override
+        public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+            View v = inflater.inflate(R.layout.fragment_generators, container, false);
+            spinnerGen = v.findViewById(R.id.spinnerGen);
+            inputParam = v.findViewById(R.id.inputParam);
+            output = v.findViewById(R.id.output);
+            btnGenerate = v.findViewById(R.id.btnGenerate);
+
+            String[] types = {"كلمة مرور عشوائية", "UUID", "رقم عشوائي", "سلسلة هكس عشوائية", "كود QR (نص)", "JWT سري (HS256)", "مفتاح AES-256", "مفتاح RSA (غير مدعوم هنا)"};
+            spinnerGen.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, types));
+
+            btnGenerate.setOnClickListener(view -> generate());
+            return v;
+        }
+
+        private void generate() {
+            String type = spinnerGen.getSelectedItem().toString();
+            String param = inputParam.getText().toString();
+            String result = "";
+            try {
+                switch (type) {
+                    case "كلمة مرور عشوائية":
+                        int len = param.isEmpty() ? 16 : Integer.parseInt(param);
+                        result = randomPassword(len);
+                        break;
+                    case "UUID":
+                        result = java.util.UUID.randomUUID().toString();
+                        break;
+                    case "رقم عشوائي":
+                        long max = param.isEmpty() ? 1000000 : Long.parseLong(param);
+                        result = String.valueOf(random.nextLong(max) + 1);
+                        break;
+                    case "سلسلة هكس عشوائية":
+                        int blen = param.isEmpty() ? 32 : Integer.parseInt(param);
+                        result = randomHex(blen);
+                        break;
+                    case "كود QR (نص)":
+                        result = "QR_DATA:" + param; // Placeholder - actual QR generation needs library
+                        break;
+                    case "JWT سري (HS256)":
+                        result = generateJWTSecret();
+                        break;
+                    case "مفتاح AES-256":
+                        result = Base64.getEncoder().encodeToString(generateAESKey().getEncoded());
+                        break;
+                }
+            } catch (Exception e) {
+                result = "خطأ: " + e.getMessage();
+            }
+            output.setText(result);
+        }
+
+        private String randomPassword(int len) {
+            String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*";
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < len; i++) sb.append(chars.charAt(random.nextInt(chars.length())));
+            return sb.toString();
+        }
+
+        private String randomHex(int bytes) {
+            byte[] b = new byte[bytes];
+            random.nextBytes(b);
+            StringBuilder sb = new StringBuilder();
+            for (byte v : b) sb.append(String.format("%02x", v));
+            return sb.toString();
+        }
+
+        private String generateJWTSecret() {
+            byte[] key = new byte[32];
+            random.nextBytes(key);
+            return Base64.getEncoder().encodeToString(key);
+        }
+
+        private SecretKey generateAESKey() throws Exception {
+            KeyGenerator kg = KeyGenerator.getInstance("AES");
+            kg.init(256, random);
+            return kg.generateKey();
+        }
+    }
+
+    // ========== Network Fragment ==========
+    public static class NetworkFragment extends Fragment {
+        private EditText inputHost;
+        private TextView output;
+        private Button btnPing, btnDNS, btnPortScan;
+
+        @Nullable
+        @Override
+        public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+            View v = inflater.inflate(R.layout.fragment_network, container, false);
+            inputHost = v.findViewById(R.id.inputHost);
+            output = v.findViewById(R.id.output);
+            btnPing = v.findViewById(R.id.btnPing);
+            btnDNS = v.findViewById(R.id.btnDNS);
+            btnPortScan = v.findViewById(R.id.btnPortScan);
+
+            btnPing.setOnClickListener(view -> ping());
+            btnDNS.setOnClickListener(view -> dnsLookup());
+            btnPortScan.setOnClickListener(view -> portScan());
+            return v;
+        }
+
+        private void ping() {
+            String host = inputHost.getText().toString().trim();
+            if (host.isEmpty()) { toast("أدخل مضيف"); return; }
+            new Thread(() -> {
+                try {
+                    Process p = Runtime.getRuntime().exec(new String[]{"ping", "-c", "4", host});
+                    BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()));
+                    StringBuilder sb = new StringBuilder();
+                    String line;
+                    while ((line = r.readLine()) != null) sb.append(line).append("\n");
+                    int exit = p.waitFor();
+                    String res = sb.toString();
+                    requireActivity().runOnUiThread(() -> output.setText(exit == 0 ? res : "فشل: " + res));
+                } catch (Exception e) {
+                    requireActivity().runOnUiThread(() -> output.setText("خطأ: " + e.getMessage()));
+                }
+            }).start();
+        }
+
+        private void dnsLookup() {
+            String host = inputHost.getText().toString().trim();
+            if (host.isEmpty()) { toast("أدخل مضيف"); return; }
+            new Thread(() -> {
+                try {
+                    InetAddress[] addrs = InetAddress.getAllByName(host);
+                    StringBuilder sb = new StringBuilder();
+                    for (InetAddress a : addrs) sb.append(a.getHostAddress()).append("\n");
+                    requireActivity().runOnUiThread(() -> output.setText(sb.toString()));
+                } catch (Exception e) {
+                    requireActivity().runOnUiThread(() -> output.setText("خطأ: " + e.getMessage()));
+                }
+            }).start();
+        }
+
+        private void portScan() {
+            String host = inputHost.getText().toString().trim();
+            if (host.isEmpty()) { toast("أدخل مضيف"); return; }
+            output.setText("جاري الفحص على المنافذ الشائعة...\n");
+            new Thread(() -> {
+                int[] commonPorts = {21,22,23,25,53,80,110,139,143,443,445,993,995,1433,3306,3389,5432,5900,8080,8443};
+                StringBuilder sb = new StringBuilder();
+                for (int port : commonPorts) {
+                    try (java.net.Socket s = new java.net.Socket()) {
+                        s.connect(new java.net.InetSocketAddress(host, port), 1000);
+                        sb.append("منفذ ").append(port).append(" مفتوح\n");
+                    } catch (Exception ignored) {}
+                }
+                String res = sb.length() > 0 ? sb.toString() : "لا توجد منافذ مفتوحة من القائمة الشائعة";
+                requireActivity().runOnUiThread(() -> output.setText(res));
+            }).start();
+        }
+
+        private void toast(String msg) {
+            requireActivity().runOnUiThread(() -> Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show());
+        }
+    }
+
+    // ========== Crypto Fragment ==========
+    public static class CryptoFragment extends Fragment {
+        private Spinner spinnerMode;
+        private EditText inputText, inputKey, inputIV;
+        private TextView output;
+        private Button btnProcess;
+
+        @Nullable
+        @Override
+        public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+            View v = inflater.inflate(R.layout.fragment_crypto, container, false);
+            spinnerMode = v.findViewById(R.id.spinnerMode);
+            inputText = v.findViewById(R.id.inputText);
+            inputKey = v.findViewById(R.id.inputKey);
+            inputIV = v.findViewById(R.id.inputIV);
+            output = v.findViewById(R.id.output);
+            btnProcess = v.findViewById(R.id.btnProcess);
+
+            String[] modes = {"AES Encrypt (CBC)", "AES Decrypt (CBC)", "JWT Decode (Header.Payload)", "Hash Verify"};
+            spinnerMode.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, modes));
+
+            btnProcess.setOnClickListener(view -> process());
+            return v;
+        }
+
+        private void process() {
+            String mode = spinnerMode.getSelectedItem().toString();
+            String text = inputText.getText().toString();
+            String keyB64 = inputKey.getText().toString();
+            String ivB64 = inputIV.getText().toString();
+            String result = "";
+            try {
+                switch (mode) {
+                    case "AES Encrypt (CBC)":
+                        if (keyB64.isEmpty() || ivB64.isEmpty()) { result = "مفتاح و IV مطلوبان (Base64)"; break; }
+                        result = aesEncrypt(text, keyB64, ivB64);
+                        break;
+                    case "AES Decrypt (CBC)":
+                        if (keyB64.isEmpty() || ivB64.isEmpty()) { result = "مفتاح و IV مطلوبان (Base64)"; break; }
+                        result = aesDecrypt(text, keyB64, ivB64);
+                        break;
+                    case "JWT Decode (Header.Payload)":
+                        result = decodeJWT(text);
+                        break;
+                    case "Hash Verify":
+                        result = "أدخل النص في الأعلى والهاش في المفتاح للمقارنة";
+                        if (!keyB64.isEmpty()) {
+                            String computed = hash(text, "SHA-256");
+                            result = "مطابقة: " + computed.equalsIgnoreCase(keyB64) + "\nمحسوب: " + computed + "\nمقدم: " + keyB64;
+                        }
+                        break;
+                }
+            } catch (Exception e) {
+                result = "خطأ: " + e.getMessage();
+            }
+            output.setText(result);
+        }
+
+        private String aesEncrypt(String plain, String keyB64, String ivB64) throws Exception {
+            SecretKeySpec key = new SecretKeySpec(Base64.getDecoder().decode(keyB64), "AES");
+            IvParameterSpec iv = new IvParameterSpec(Base64.getDecoder().decode(ivB64));
+            Cipher cipher = Cipher.getInstance("AES/CBC/PKCS5Padding");
+            cipher.init(Cipher.ENCRYPT_MODE, key, iv);
+            byte[] enc = cipher.doFinal(plain.getBytes(StandardCharsets.UTF_8));
+            return Base64.getEncoder().encodeToString(enc);
+        }
+
+        private String aesDecrypt(String encB64, String keyB64, String ivB64) throws Exception {
+            SecretKeySpec key = new SecretKeySpec(Base64.getDecoder().decode(keyB64), "AES");
+            IvParameterSpec iv = new IvParameterSpec(Base64.getDecoder().decode(ivB64));
+            Cipher cipher = Cipher.getInstance("AES/CBC/PKCS5Padding");
+            cipher.init(Cipher.DECRYPT_MODE, key, iv);
+            byte[] dec = cipher.doFinal(Base64.getDecoder().decode(encB64));
+            return new String(dec, StandardCharsets.UTF_8);
+        }
+
+        private String decodeJWT(String jwt) {
+            String[] parts = jwt.split("\\.");
+            if (parts.length < 2) return "JWT غير صالح";
+            try {
+                String header = new String(Base64.getUrlDecoder().decode(parts[0]), StandardCharsets.UTF_8);
+                String payload = new String(Base64.getUrlDecoder().decode(parts[1]), StandardCharsets.UTF_8);
+                return "Header:\n" + prettyJson(header) + "\n\nPayload:\n" + prettyJson(payload);
+            } catch (Exception e) {
+                return "فشل فك الترميز: " + e.getMessage();
+            }
+        }
+
+        private String prettyJson(String json) {
+            try {
+                return new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(new com.google.gson.JsonParser().parse(json));
+            } catch (Exception e) {
+                return json;
+            }
+        }
+
+        private String hash(String s, String algo) throws NoSuchAlgorithmException {
+            MessageDigest md = MessageDigest.getInstance(algo);
+            byte[] digest = md.digest(s.getBytes(StandardCharsets.UTF_8));
+            return String.format(Locale.US, "%0" + (digest.length * 2) + "x", new BigInteger(1, digest));
+        }
+    }
+
+    // ========== Utils Fragment ==========
+    public static class UtilsFragment extends Fragment {
+        private Spinner spinnerUtil;
+        private EditText input1, input2;
+        private TextView output;
+        private Button btnRun;
+
+        @Nullable
+        @Override
+        public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+            View v = inflater.inflate(R.layout.fragment_utils, container, false);
+            spinnerUtil = v.findViewById(R.id.spinnerUtil);
+            input1 = v.findViewById(R.id.input1);
+            input2 = v.findViewById(R.id.input2);
+            output = v.findViewById(R.id.output);
+            btnRun = v.findViewById(R.id.btnRun);
+
+            String[] utils = {"تنسيق JSON", "فحص Regex", "مقارنة نصوص", "ترميز ألوان (Hex/RGB)", "حساب إنتروبي", "توليد UUID v4", "Base64 للصور (غير مدعوم)"};
+            spinnerUtil.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, utils));
+
+            btnRun.setOnClickListener(view -> runUtil());
+            return v;
+        }
+
+        private void runUtil() {
+            String util = spinnerUtil.getSelectedItem().toString();
+            String in1 = input1.getText().toString();
+            String in2 = input2.getText().toString();
+            String result = "";
+            try {
+                switch (util) {
+                    case "تنسيق JSON":
+                        result = prettyJson(in1);
+                        break;
+                    case "فحص Regex":
+                        Pattern p = Pattern.compile(in2);
+                        Matcher m = p.matcher(in1);
+                        StringBuilder sb = new StringBuilder();
+                        while (m.find()) sb.append("مطابقة: ").append(m.group()).append(" [").append(m.start()).append("-").append(m.end()).append("]\n");
+                        result = sb.length() > 0 ? sb.toString() : "لا توجد مطابقات";
+                        break;
+                    case "مقارنة نصوص":
+                        result = diff(in1, in2);
+                        break;
+                    case "ترميز ألوان (Hex/RGB)":
+                        result = colorConvert(in1);
+                        break;
+                    case "حساب إنتروبي":
+                        result = "إنتروبي: " + entropy(in1) + " بت/حرف";
+                        break;
+                    case "توليد UUID v4":
+                        result = java.util.UUID.randomUUID().toString();
+                        break;
+                }
+            } catch (Exception e) {
+                result = "خطأ: " + e.getMessage();
+            }
+            output.setText(result);
+        }
+
+        private String prettyJson(String json) {
+            try {
+                return new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(new com.google.gson.JsonParser().parse(json));
+            } catch (Exception e) {
+                return "JSON غير صالح: " + e.getMessage();
+            }
+        }
+
+        private String diff(String a, String b) {
+            String[] linesA = a.split("\n");
+            String[] linesB = b.split("\n");
+            StringBuilder sb = new StringBuilder();
+            int max = Math.max(linesA.length, linesB.length);
+            for (int i = 0; i < max; i++) {
+                String la = i < linesA.length ? linesA[i] : "";
+                String lb = i < linesB.length ? linesB[i] : "";
+                if (!la.equals(lb)) {
+                    sb.append("- ").append(la).append("\n+ ").append(lb).append("\n");
+                }
+            }
+            return sb.length() > 0 ? sb.toString() : "النصان متطابقان";
+        }
+
+        private String colorConvert(String input) {
+            input = input.trim().replace("#", "");
+            if (input.length() == 6) {
+                int r = Integer.parseInt(input.substring(0,2), 16);
+                int g = Integer.parseInt(input.substring(2,4), 16);
+                int b = Integer.parseInt(input.substring(4,6), 16);
+                return "RGB: (" + r + ", " + g + ", " + b + ")\nHex: #" + input.toUpperCase();
+            } else if (input.matches("\\d+\\s*,\\s*\\d+\\s*,\\s*\\d+")) {
+                String[] rgb = input.split("\\s*,\\s*");
+                int r = Integer.parseInt(rgb[0]);
+                int g = Integer.parseInt(rgb[1]);
+                int b = Integer.parseInt(rgb[2]);
+                return "Hex: #" + String.format("%02X%02X%02X", r, g, b) + "\nRGB: (" + r + ", " + g + ", " + b + ")";
+            }
+            return "أدخل Hex (#RRGGBB) أو RGB (r, g, b)";
+        }
+
+        private double entropy(String s) {
+            if (s.isEmpty()) return 0;
+            int[] freq = new int[256];
+            for (byte b : s.getBytes(StandardCharsets.UTF_8)) freq[b & 0xFF]++;
+            double ent = 0;
+            for (int f : freq) if (f > 0) {
+                double p = (double) f / s.length();
+                ent -= p * (Math.log(p) / Math.log(2));
+            }
+            return Math.round(ent * 100.0) / 100.0;
+        }
+    }
+}

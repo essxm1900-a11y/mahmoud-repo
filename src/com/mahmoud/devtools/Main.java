@@ -21,8 +21,6 @@ import androidx.fragment.app.FragmentPagerAdapter;
 import androidx.lifecycle.Lifecycle;
 import androidx.viewpager2.widget.ViewPager2;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
-import com.google.android.material.tabs.TabLayout;
-import com.google.android.material.tabs.TabLayoutMediator;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.math.BigInteger;
@@ -70,11 +68,11 @@ public class Main extends AppCompatActivity {
         bottomNav = new BottomNavigationView(this);
         bottomNav.setId(View.generateViewId());
         bottomNav.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        bottomNav.getMenu().add(0, 0, 0, "محولات").setIcon(android.R.drawable.ic_menu_manage);
-        bottomNav.getMenu().add(0, 1, 1, "مولدات").setIcon(android.R.drawable.ic_menu_add);
-        bottomNav.getMenu().add(0, 2, 2, "شبكة").setIcon(android.R.drawable.ic_menu_directions);
-        bottomNav.getMenu().add(0, 3, 3, "تشفير").setIcon(android.R.drawable.ic_menu_set_as);
-        bottomNav.getMenu().add(0, 4, 4, "أدوات").setIcon(android.R.drawable.ic_menu_preferences);
+        bottomNav.getMenu().add(0, 0, 0, "محولات");
+        bottomNav.getMenu().add(0, 1, 1, "مولدات");
+        bottomNav.getMenu().add(0, 2, 2, "شبكة");
+        bottomNav.getMenu().add(0, 3, 3, "تشفير");
+        bottomNav.getMenu().add(0, 4, 4, "أدوات");
         root.addView(bottomNav);
 
         setContentView(root);
@@ -102,42 +100,11 @@ public class Main extends AppCompatActivity {
         });
     }
 
-    static class ToolsPagerAdapter extends FragmentPagerAdapter {
-        private final List<Fragment> fragments = new ArrayList<>();
-        private final List<String> titles = new ArrayList<>();
-
-        ToolsPagerAdapter(@NonNull FragmentManager fm, @NonNull Lifecycle lifecycle) {
-            super(fm, lifecycle);
-            fragments.add(new ConvertersFragment());
-            titles.add("محولات");
-            fragments.add(new GeneratorsFragment());
-            titles.add("مولدات");
-            fragments.add(new NetworkFragment());
-            titles.add("شبكة");
-            fragments.add(new CryptoFragment());
-            titles.add("تشفير");
-            fragments.add(new UtilsFragment());
-            titles.add("أدوات");
-        }
-
-        @NonNull
-        @Override
-        public Fragment createFragment(int position) {
-            return fragments.get(position);
-        }
-
-        @Override
-        public int getItemCount() {
-            return fragments.size();
-        }
-    }
-
-    private static LinearLayout createFragmentRoot() {
-        ScrollView sv = new ScrollView(null);
-        LinearLayout ll = new LinearLayout(null);
+    private static LinearLayout createFragmentRoot(android.content.Context ctx) {
+        ScrollView sv = new ScrollView(ctx);
+        LinearLayout ll = new LinearLayout(ctx);
         ll.setOrientation(LinearLayout.VERTICAL);
         ll.setPadding(32, 32, 32, 32);
-        int spacing = 24;
         sv.addView(ll, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return ll;
     }
@@ -154,7 +121,7 @@ public class Main extends AppCompatActivity {
     private static EditText createEditText(android.content.Context ctx, String hint) {
         EditText et = new EditText(ctx);
         et.setHint(hint);
-        et.setBackgroundResource(android.R.drawable.edit_text);
+        et.setBackgroundColor(0xFFFFFFFF);
         et.setPadding(16, 16, 16, 16);
         et.setMinHeight(100);
         return et;
@@ -162,7 +129,7 @@ public class Main extends AppCompatActivity {
 
     private static Spinner createSpinner(android.content.Context ctx, String[] items) {
         Spinner sp = new Spinner(ctx);
-        sp.setAdapter(new ArrayAdapter<>(ctx, android.R.layout.simple_spinner_dropdown_item, items));
+        sp.setAdapter(new ArrayAdapter<>(ctx, android.R.layout.simple_spinner_item, items));
         return sp;
     }
 
@@ -198,8 +165,7 @@ public class Main extends AppCompatActivity {
         @Nullable
         @Override
         public View onCreateView(@NonNull android.view.LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-            LinearLayout root = createFragmentRoot();
-            root.setContext(requireContext());
+            LinearLayout root = createFragmentRoot(requireContext());
 
             String[] types = {"Base64 Encode", "Base64 Decode", "URL Encode", "URL Decode", "Hash MD5", "Hash SHA-1", "Hash SHA-256", "Hash SHA-512", "Hex to Text", "Text to Hex", "Binary to Text", "Text to Binary", "Unix Time to Date", "Date to Unix Time"};
 
@@ -316,8 +282,7 @@ public class Main extends AppCompatActivity {
         @Nullable
         @Override
         public View onCreateView(@NonNull android.view.LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-            LinearLayout root = createFragmentRoot();
-            root.setContext(requireContext());
+            LinearLayout root = createFragmentRoot(requireContext());
 
             String[] types = {"كلمة مرور عشوائية", "UUID", "رقم عشوائي", "سلسلة هكس عشوائية", "JWT سري (HS256)", "مفتاح AES-256"};
 
@@ -409,8 +374,7 @@ public class Main extends AppCompatActivity {
         @Nullable
         @Override
         public View onCreateView(@NonNull android.view.LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-            LinearLayout root = createFragmentRoot();
-            root.setContext(requireContext());
+            LinearLayout root = createFragmentRoot(requireContext());
 
             root.addView(createLabel(requireContext(), "المضيف (IP أو نطاق):"));
             inputHost = createEditText(requireContext(), "مثال: google.com أو 8.8.8.8");
@@ -504,8 +468,7 @@ public class Main extends AppCompatActivity {
         @Nullable
         @Override
         public View onCreateView(@NonNull android.view.LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-            LinearLayout root = createFragmentRoot();
-            root.setContext(requireContext());
+            LinearLayout root = createFragmentRoot(requireContext());
 
             String[] modes = {"AES Encrypt (CBC)", "AES Decrypt (CBC)", "JWT Decode (Header.Payload)", "Hash Verify (SHA-256)"};
 
@@ -623,8 +586,7 @@ public class Main extends AppCompatActivity {
         @Nullable
         @Override
         public View onCreateView(@NonNull android.view.LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-            LinearLayout root = createFragmentRoot();
-            root.setContext(requireContext());
+            LinearLayout root = createFragmentRoot(requireContext());
 
             String[] utils = {"تنسيق JSON", "فحص Regex", "مقارنة نصوص", "ترميز ألوان (Hex/RGB)", "حساب إنتروبي", "توليد UUID v4"};
 

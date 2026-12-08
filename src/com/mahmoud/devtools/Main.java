@@ -1,12 +1,14 @@
 package com.mahmoud.devtools;
 
 import android.os.Bundle;
-import android.view.LayoutInflater;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -16,6 +18,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentPagerAdapter;
+import androidx.lifecycle.Lifecycle;
 import androidx.viewpager2.widget.ViewPager2;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.tabs.TabLayout;
@@ -24,6 +27,8 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.math.BigInteger;
 import java.net.InetAddress;
+import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -40,26 +45,54 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
-public class Main extends Activity {
+public class Main extends AppCompatActivity {
     private ViewPager2 viewPager;
     private BottomNavigationView bottomNav;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
-        viewPager = findViewById(R.id.viewPager);
-        bottomNav = findViewById(R.id.bottomNav);
+        buildUIProgrammatically();
+        setupViewPager();
+        setupBottomNav();
+    }
+
+    private void buildUIProgrammatically() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        viewPager = new ViewPager2(this);
+        viewPager.setId(View.generateViewId());
+        viewPager.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.addView(viewPager);
+
+        bottomNav = new BottomNavigationView(this);
+        bottomNav.setId(View.generateViewId());
+        bottomNav.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        bottomNav.getMenu().add(0, 0, 0, "محولات").setIcon(android.R.drawable.ic_menu_manage);
+        bottomNav.getMenu().add(0, 1, 1, "مولدات").setIcon(android.R.drawable.ic_menu_add);
+        bottomNav.getMenu().add(0, 2, 2, "شبكة").setIcon(android.R.drawable.ic_menu_directions);
+        bottomNav.getMenu().add(0, 3, 3, "تشفير").setIcon(android.R.drawable.ic_menu_set_as);
+        bottomNav.getMenu().add(0, 4, 4, "أدوات").setIcon(android.R.drawable.ic_menu_preferences);
+        root.addView(bottomNav);
+
+        setContentView(root);
+    }
+
+    private void setupViewPager() {
         viewPager.setAdapter(new ToolsPagerAdapter(getSupportFragmentManager(), getLifecycle()));
         viewPager.setOffscreenPageLimit(4);
+    }
+
+    private void setupBottomNav() {
         bottomNav.setOnItemSelectedListener(item -> {
             int id = item.getItemId();
-            if (id == R.id.nav_converters) viewPager.setCurrentItem(0);
-            else if (id == R.id.nav_generators) viewPager.setCurrentItem(1);
-            else if (id == R.id.nav_network) viewPager.setCurrentItem(2);
-            else if (id == R.id.nav_crypto) viewPager.setCurrentItem(3);
-            else if (id == R.id.nav_utils) viewPager.setCurrentItem(4);
-            return true;
+            if (id >= 0 && id <= 4) {
+                viewPager.setCurrentItem(id);
+                return true;
+            }
+            return false;
         });
         viewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override
@@ -73,7 +106,7 @@ public class Main extends Activity {
         private final List<Fragment> fragments = new ArrayList<>();
         private final List<String> titles = new ArrayList<>();
 
-        ToolsPagerAdapter(@NonNull FragmentManager fm, @NonNull androidx.lifecycle.Lifecycle lifecycle) {
+        ToolsPagerAdapter(@NonNull FragmentManager fm, @NonNull Lifecycle lifecycle) {
             super(fm, lifecycle);
             fragments.add(new ConvertersFragment());
             titles.add("محولات");
@@ -97,10 +130,63 @@ public class Main extends Activity {
         public int getItemCount() {
             return fragments.size();
         }
+    }
 
-        public String getTitle(int position) {
-            return titles.get(position);
-        }
+    private static LinearLayout createFragmentRoot() {
+        ScrollView sv = new ScrollView(null);
+        LinearLayout ll = new LinearLayout(null);
+        ll.setOrientation(LinearLayout.VERTICAL);
+        ll.setPadding(32, 32, 32, 32);
+        int spacing = 24;
+        sv.addView(ll, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return ll;
+    }
+
+    private static TextView createLabel(android.content.Context ctx, String text) {
+        TextView tv = new TextView(ctx);
+        tv.setText(text);
+        tv.setTextSize(16);
+        tv.setTextColor(0xFF000000);
+        tv.setPadding(0, 16, 0, 8);
+        return tv;
+    }
+
+    private static EditText createEditText(android.content.Context ctx, String hint) {
+        EditText et = new EditText(ctx);
+        et.setHint(hint);
+        et.setBackgroundResource(android.R.drawable.edit_text);
+        et.setPadding(16, 16, 16, 16);
+        et.setMinHeight(100);
+        return et;
+    }
+
+    private static Spinner createSpinner(android.content.Context ctx, String[] items) {
+        Spinner sp = new Spinner(ctx);
+        sp.setAdapter(new ArrayAdapter<>(ctx, android.R.layout.simple_spinner_dropdown_item, items));
+        return sp;
+    }
+
+    private static Button createButton(android.content.Context ctx, String text, View.OnClickListener listener) {
+        Button btn = new Button(ctx);
+        btn.setText(text);
+        btn.setOnClickListener(listener);
+        btn.setPadding(32, 16, 32, 16);
+        return btn;
+    }
+
+    private static TextView createOutput(android.content.Context ctx) {
+        TextView tv = new TextView(ctx);
+        tv.setText("النتيجة ستظهر هنا...");
+        tv.setTextSize(14);
+        tv.setTextColor(0xFF333333);
+        tv.setBackgroundColor(0xFFF5F5F5);
+        tv.setPadding(16, 16, 16, 16);
+        tv.setMinHeight(120);
+        return tv;
+    }
+
+    private void toast(String msg) {
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
     }
 
     // ========== Converters Fragment ==========
@@ -108,22 +194,31 @@ public class Main extends Activity {
         private Spinner spinnerType;
         private EditText input;
         private TextView output;
-        private Button btnConvert;
 
         @Nullable
         @Override
-        public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-            View v = inflater.inflate(R.layout.fragment_converters, container, false);
-            spinnerType = v.findViewById(R.id.spinnerType);
-            input = v.findViewById(R.id.input);
-            output = v.findViewById(R.id.output);
-            btnConvert = v.findViewById(R.id.btnConvert);
+        public View onCreateView(@NonNull android.view.LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+            LinearLayout root = createFragmentRoot();
+            root.setContext(requireContext());
 
             String[] types = {"Base64 Encode", "Base64 Decode", "URL Encode", "URL Decode", "Hash MD5", "Hash SHA-1", "Hash SHA-256", "Hash SHA-512", "Hex to Text", "Text to Hex", "Binary to Text", "Text to Binary", "Unix Time to Date", "Date to Unix Time"};
-            spinnerType.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, types));
 
-            btnConvert.setOnClickListener(view -> convert());
-            return v;
+            root.addView(createLabel(requireContext(), "نوع التحويل:"));
+            spinnerType = createSpinner(requireContext(), types);
+            root.addView(spinnerType);
+
+            root.addView(createLabel(requireContext(), "المدخلات:"));
+            input = createEditText(requireContext(), "أدخل النص...");
+            root.addView(input);
+
+            Button btn = createButton(requireContext(), "تحويل", v -> convert());
+            root.addView(btn);
+
+            root.addView(createLabel(requireContext(), "الناتج:"));
+            output = createOutput(requireContext());
+            root.addView(output);
+
+            return root;
         }
 
         private void convert() {
@@ -216,23 +311,32 @@ public class Main extends Activity {
         private Spinner spinnerGen;
         private EditText inputParam;
         private TextView output;
-        private Button btnGenerate;
         private final SecureRandom random = new SecureRandom();
 
         @Nullable
         @Override
-        public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-            View v = inflater.inflate(R.layout.fragment_generators, container, false);
-            spinnerGen = v.findViewById(R.id.spinnerGen);
-            inputParam = v.findViewById(R.id.inputParam);
-            output = v.findViewById(R.id.output);
-            btnGenerate = v.findViewById(R.id.btnGenerate);
+        public View onCreateView(@NonNull android.view.LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+            LinearLayout root = createFragmentRoot();
+            root.setContext(requireContext());
 
-            String[] types = {"كلمة مرور عشوائية", "UUID", "رقم عشوائي", "سلسلة هكس عشوائية", "كود QR (نص)", "JWT سري (HS256)", "مفتاح AES-256", "مفتاح RSA (غير مدعوم هنا)"};
-            spinnerGen.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, types));
+            String[] types = {"كلمة مرور عشوائية", "UUID", "رقم عشوائي", "سلسلة هكس عشوائية", "JWT سري (HS256)", "مفتاح AES-256"};
 
-            btnGenerate.setOnClickListener(view -> generate());
-            return v;
+            root.addView(createLabel(requireContext(), "نوع المولد:"));
+            spinnerGen = createSpinner(requireContext(), types);
+            root.addView(spinnerGen);
+
+            root.addView(createLabel(requireContext(), "المعامل (اختياري):"));
+            inputParam = createEditText(requireContext(), "مثال: طول كلمة المرور، الحد الأقصى للرقم...");
+            root.addView(inputParam);
+
+            Button btn = createButton(requireContext(), "توليد", v -> generate());
+            root.addView(btn);
+
+            root.addView(createLabel(requireContext(), "الناتج:"));
+            output = createOutput(requireContext());
+            root.addView(output);
+
+            return root;
         }
 
         private void generate() {
@@ -255,9 +359,6 @@ public class Main extends Activity {
                     case "سلسلة هكس عشوائية":
                         int blen = param.isEmpty() ? 32 : Integer.parseInt(param);
                         result = randomHex(blen);
-                        break;
-                    case "كود QR (نص)":
-                        result = "QR_DATA:" + param; // Placeholder - actual QR generation needs library
                         break;
                     case "JWT سري (HS256)":
                         result = generateJWTSecret();
@@ -304,27 +405,41 @@ public class Main extends Activity {
     public static class NetworkFragment extends Fragment {
         private EditText inputHost;
         private TextView output;
-        private Button btnPing, btnDNS, btnPortScan;
 
         @Nullable
         @Override
-        public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-            View v = inflater.inflate(R.layout.fragment_network, container, false);
-            inputHost = v.findViewById(R.id.inputHost);
-            output = v.findViewById(R.id.output);
-            btnPing = v.findViewById(R.id.btnPing);
-            btnDNS = v.findViewById(R.id.btnDNS);
-            btnPortScan = v.findViewById(R.id.btnPortScan);
+        public View onCreateView(@NonNull android.view.LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+            LinearLayout root = createFragmentRoot();
+            root.setContext(requireContext());
 
-            btnPing.setOnClickListener(view -> ping());
-            btnDNS.setOnClickListener(view -> dnsLookup());
-            btnPortScan.setOnClickListener(view -> portScan());
-            return v;
+            root.addView(createLabel(requireContext(), "المضيف (IP أو نطاق):"));
+            inputHost = createEditText(requireContext(), "مثال: google.com أو 8.8.8.8");
+            root.addView(inputHost);
+
+            LinearLayout btnRow = new LinearLayout(requireContext());
+            btnRow.setOrientation(LinearLayout.HORIZONTAL);
+            btnRow.setGravity(Gravity.CENTER);
+            btnRow.setPadding(0, 16, 0, 16);
+
+            Button btnPing = createButton(requireContext(), "Ping", v -> ping());
+            Button btnDNS = createButton(requireContext(), "DNS Lookup", v -> dnsLookup());
+            Button btnPort = createButton(requireContext(), "Port Scan", v -> portScan());
+            btnRow.addView(btnPing);
+            btnRow.addView(btnDNS);
+            btnRow.addView(btnPort);
+            root.addView(btnRow);
+
+            root.addView(createLabel(requireContext(), "النتيجة:"));
+            output = createOutput(requireContext());
+            root.addView(output);
+
+            return root;
         }
 
         private void ping() {
             String host = inputHost.getText().toString().trim();
             if (host.isEmpty()) { toast("أدخل مضيف"); return; }
+            output.setText("جاري ping...");
             new Thread(() -> {
                 try {
                     Process p = Runtime.getRuntime().exec(new String[]{"ping", "-c", "4", host});
@@ -334,7 +449,7 @@ public class Main extends Activity {
                     while ((line = r.readLine()) != null) sb.append(line).append("\n");
                     int exit = p.waitFor();
                     String res = sb.toString();
-                    requireActivity().runOnUiThread(() -> output.setText(exit == 0 ? res : "فشل: " + res));
+                    requireActivity().runOnUiThread(() -> output.setText(exit == 0 ? res : "فشل (كود " + exit + "):\n" + res));
                 } catch (Exception e) {
                     requireActivity().runOnUiThread(() -> output.setText("خطأ: " + e.getMessage()));
                 }
@@ -344,6 +459,7 @@ public class Main extends Activity {
         private void dnsLookup() {
             String host = inputHost.getText().toString().trim();
             if (host.isEmpty()) { toast("أدخل مضيف"); return; }
+            output.setText("جاري DNS lookup...");
             new Thread(() -> {
                 try {
                     InetAddress[] addrs = InetAddress.getAllByName(host);
@@ -359,13 +475,13 @@ public class Main extends Activity {
         private void portScan() {
             String host = inputHost.getText().toString().trim();
             if (host.isEmpty()) { toast("أدخل مضيف"); return; }
-            output.setText("جاري الفحص على المنافذ الشائعة...\n");
+            output.setText("جاري فحص المنافذ الشائعة...\n");
             new Thread(() -> {
                 int[] commonPorts = {21,22,23,25,53,80,110,139,143,443,445,993,995,1433,3306,3389,5432,5900,8080,8443};
                 StringBuilder sb = new StringBuilder();
                 for (int port : commonPorts) {
-                    try (java.net.Socket s = new java.net.Socket()) {
-                        s.connect(new java.net.InetSocketAddress(host, port), 1000);
+                    try (Socket s = new Socket()) {
+                        s.connect(new InetSocketAddress(host, port), 1000);
                         sb.append("منفذ ").append(port).append(" مفتوح\n");
                     } catch (Exception ignored) {}
                 }
@@ -384,24 +500,39 @@ public class Main extends Activity {
         private Spinner spinnerMode;
         private EditText inputText, inputKey, inputIV;
         private TextView output;
-        private Button btnProcess;
 
         @Nullable
         @Override
-        public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-            View v = inflater.inflate(R.layout.fragment_crypto, container, false);
-            spinnerMode = v.findViewById(R.id.spinnerMode);
-            inputText = v.findViewById(R.id.inputText);
-            inputKey = v.findViewById(R.id.inputKey);
-            inputIV = v.findViewById(R.id.inputIV);
-            output = v.findViewById(R.id.output);
-            btnProcess = v.findViewById(R.id.btnProcess);
+        public View onCreateView(@NonNull android.view.LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+            LinearLayout root = createFragmentRoot();
+            root.setContext(requireContext());
 
-            String[] modes = {"AES Encrypt (CBC)", "AES Decrypt (CBC)", "JWT Decode (Header.Payload)", "Hash Verify"};
-            spinnerMode.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, modes));
+            String[] modes = {"AES Encrypt (CBC)", "AES Decrypt (CBC)", "JWT Decode (Header.Payload)", "Hash Verify (SHA-256)"};
 
-            btnProcess.setOnClickListener(view -> process());
-            return v;
+            root.addView(createLabel(requireContext(), "الوضع:"));
+            spinnerMode = createSpinner(requireContext(), modes);
+            root.addView(spinnerMode);
+
+            root.addView(createLabel(requireContext(), "النص:"));
+            inputText = createEditText(requireContext(), "النص المراد تشفيره/فك تشفيره/فحصه");
+            root.addView(inputText);
+
+            root.addView(createLabel(requireContext(), "المفتاح (Base64):"));
+            inputKey = createEditText(requireContext(), "مفتاح Base64 (32 بايت لـ AES-256)");
+            root.addView(inputKey);
+
+            root.addView(createLabel(requireContext(), "IV (Base64) - لـ AES فقط:"));
+            inputIV = createEditText(requireContext(), "IV Base64 (16 بايت)");
+            root.addView(inputIV);
+
+            Button btn = createButton(requireContext(), "تنفيذ", v -> process());
+            root.addView(btn);
+
+            root.addView(createLabel(requireContext(), "النتيجة:"));
+            output = createOutput(requireContext());
+            root.addView(output);
+
+            return root;
         }
 
         private void process() {
@@ -423,10 +554,11 @@ public class Main extends Activity {
                     case "JWT Decode (Header.Payload)":
                         result = decodeJWT(text);
                         break;
-                    case "Hash Verify":
-                        result = "أدخل النص في الأعلى والهاش في المفتاح للمقارنة";
-                        if (!keyB64.isEmpty()) {
-                            String computed = hash(text, "SHA-256");
+                    case "Hash Verify (SHA-256)":
+                        String computed = hash(text, "SHA-256");
+                        if (keyB64.isEmpty()) {
+                            result = "SHA-256: " + computed;
+                        } else {
                             result = "مطابقة: " + computed.equalsIgnoreCase(keyB64) + "\nمحسوب: " + computed + "\nمقدم: " + keyB64;
                         }
                         break;
@@ -487,23 +619,35 @@ public class Main extends Activity {
         private Spinner spinnerUtil;
         private EditText input1, input2;
         private TextView output;
-        private Button btnRun;
 
         @Nullable
         @Override
-        public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-            View v = inflater.inflate(R.layout.fragment_utils, container, false);
-            spinnerUtil = v.findViewById(R.id.spinnerUtil);
-            input1 = v.findViewById(R.id.input1);
-            input2 = v.findViewById(R.id.input2);
-            output = v.findViewById(R.id.output);
-            btnRun = v.findViewById(R.id.btnRun);
+        public View onCreateView(@NonNull android.view.LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+            LinearLayout root = createFragmentRoot();
+            root.setContext(requireContext());
 
-            String[] utils = {"تنسيق JSON", "فحص Regex", "مقارنة نصوص", "ترميز ألوان (Hex/RGB)", "حساب إنتروبي", "توليد UUID v4", "Base64 للصور (غير مدعوم)"};
-            spinnerUtil.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, utils));
+            String[] utils = {"تنسيق JSON", "فحص Regex", "مقارنة نصوص", "ترميز ألوان (Hex/RGB)", "حساب إنتروبي", "توليد UUID v4"};
 
-            btnRun.setOnClickListener(view -> runUtil());
-            return v;
+            root.addView(createLabel(requireContext(), "الأداة:"));
+            spinnerUtil = createSpinner(requireContext(), utils);
+            root.addView(spinnerUtil);
+
+            root.addView(createLabel(requireContext(), "المدخلات 1:"));
+            input1 = createEditText(requireContext(), "النص الأول / JSON / Regex pattern / Hex color...");
+            root.addView(input1);
+
+            root.addView(createLabel(requireContext(), "المدخلات 2 (اختياري):"));
+            input2 = createEditText(requireContext(), "النص الثاني / replacement / RGB values...");
+            root.addView(input2);
+
+            Button btn = createButton(requireContext(), "تنفيذ", v -> runUtil());
+            root.addView(btn);
+
+            root.addView(createLabel(requireContext(), "النتيجة:"));
+            output = createOutput(requireContext());
+            root.addView(output);
+
+            return root;
         }
 
         private void runUtil() {

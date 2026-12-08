@@ -2,6 +2,7 @@ package com.mahmoud.devtools;
 
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
@@ -100,6 +101,48 @@ public class Main extends AppCompatActivity {
         });
     }
 
+    // Custom ArrayAdapter that doesn't use system layouts
+    private static class SimpleArrayAdapter extends ArrayAdapter<String> {
+        private final android.content.Context ctx;
+        private final String[] items;
+
+        SimpleArrayAdapter(android.content.Context ctx, String[] items) {
+            super(ctx, 0, items);
+            this.ctx = ctx;
+            this.items = items;
+        }
+
+        @NonNull
+        @Override
+        public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
+            TextView tv = (TextView) convertView;
+            if (tv == null) {
+                tv = new TextView(ctx);
+                tv.setPadding(32, 24, 32, 24);
+                tv.setTextSize(16);
+                tv.setTextColor(0xFF000000);
+                tv.setGravity(Gravity.CENTER_VERTICAL);
+            }
+            tv.setText(items[position]);
+            return tv;
+        }
+
+        @Override
+        public View getDropDownView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
+            TextView tv = (TextView) convertView;
+            if (tv == null) {
+                tv = new TextView(ctx);
+                tv.setPadding(32, 24, 32, 24);
+                tv.setTextSize(16);
+                tv.setTextColor(0xFF000000);
+                tv.setBackgroundColor(0xFFFFFFFF);
+                tv.setGravity(Gravity.CENTER_VERTICAL);
+            }
+            tv.setText(items[position]);
+            return tv;
+        }
+    }
+
     private static LinearLayout createFragmentRoot(android.content.Context ctx) {
         ScrollView sv = new ScrollView(ctx);
         LinearLayout ll = new LinearLayout(ctx);
@@ -129,7 +172,7 @@ public class Main extends AppCompatActivity {
 
     private static Spinner createSpinner(android.content.Context ctx, String[] items) {
         Spinner sp = new Spinner(ctx);
-        sp.setAdapter(new ArrayAdapter<>(ctx, android.R.layout.simple_spinner_item, items));
+        sp.setAdapter(new SimpleArrayAdapter(ctx, items));
         return sp;
     }
 

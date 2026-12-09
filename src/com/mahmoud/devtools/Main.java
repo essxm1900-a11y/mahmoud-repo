@@ -208,23 +208,25 @@ public class Main extends AppCompatActivity {
         @Nullable
         @Override
         public View onCreateView(@NonNull android.view.LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-            LinearLayout root = createFragmentRoot(requireContext());
+            android.content.Context ctx = getContext();
+            if (ctx == null) return new LinearLayout(getActivity());
+            LinearLayout root = createFragmentRoot(ctx);
 
             String[] types = {"Base64 Encode", "Base64 Decode", "URL Encode", "URL Decode", "Hash MD5", "Hash SHA-1", "Hash SHA-256", "Hash SHA-512", "Hex to Text", "Text to Hex", "Binary to Text", "Text to Binary", "Unix Time to Date", "Date to Unix Time"};
 
-            root.addView(createLabel(requireContext(), "نوع التحويل:"));
-            spinnerType = createSpinner(requireContext(), types);
+            root.addView(createLabel(ctx, "نوع التحويل:"));
+            spinnerType = createSpinner(ctx, types);
             root.addView(spinnerType);
 
-            root.addView(createLabel(requireContext(), "المدخلات:"));
-            input = createEditText(requireContext(), "أدخل النص...");
+            root.addView(createLabel(ctx, "المدخلات:"));
+            input = createEditText(ctx, "أدخل النص...");
             root.addView(input);
 
-            Button btn = createButton(requireContext(), "تحويل", v -> convert());
+            Button btn = createButton(ctx, "تحويل", v -> convert());
             root.addView(btn);
 
-            root.addView(createLabel(requireContext(), "الناتج:"));
-            output = createOutput(requireContext());
+            root.addView(createLabel(ctx, "الناتج:"));
+            output = createOutput(ctx);
             root.addView(output);
 
             return root;
@@ -325,23 +327,25 @@ public class Main extends AppCompatActivity {
         @Nullable
         @Override
         public View onCreateView(@NonNull android.view.LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-            LinearLayout root = createFragmentRoot(requireContext());
+            android.content.Context ctx = getContext();
+            if (ctx == null) return new LinearLayout(getActivity());
+            LinearLayout root = createFragmentRoot(ctx);
 
             String[] types = {"كلمة مرور عشوائية", "UUID", "رقم عشوائي", "سلسلة هكس عشوائية", "JWT سري (HS256)", "مفتاح AES-256"};
 
-            root.addView(createLabel(requireContext(), "نوع المولد:"));
-            spinnerGen = createSpinner(requireContext(), types);
+            root.addView(createLabel(ctx, "نوع المولد:"));
+            spinnerGen = createSpinner(ctx, types);
             root.addView(spinnerGen);
 
-            root.addView(createLabel(requireContext(), "المعامل (اختياري):"));
-            inputParam = createEditText(requireContext(), "مثال: طول كلمة المرور، الحد الأقصى للرقم...");
+            root.addView(createLabel(ctx, "المعامل (اختياري):"));
+            inputParam = createEditText(ctx, "مثال: طول كلمة المرور، الحد الأقصى للرقم...");
             root.addView(inputParam);
 
-            Button btn = createButton(requireContext(), "توليد", v -> generate());
+            Button btn = createButton(ctx, "توليد", v -> generate());
             root.addView(btn);
 
-            root.addView(createLabel(requireContext(), "الناتج:"));
-            output = createOutput(requireContext());
+            root.addView(createLabel(ctx, "الناتج:"));
+            output = createOutput(ctx);
             root.addView(output);
 
             return root;
@@ -417,27 +421,29 @@ public class Main extends AppCompatActivity {
         @Nullable
         @Override
         public View onCreateView(@NonNull android.view.LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-            LinearLayout root = createFragmentRoot(requireContext());
+            android.content.Context ctx = getContext();
+            if (ctx == null) return new LinearLayout(getActivity());
+            LinearLayout root = createFragmentRoot(ctx);
 
-            root.addView(createLabel(requireContext(), "المضيف (IP أو نطاق):"));
-            inputHost = createEditText(requireContext(), "مثال: google.com أو 8.8.8.8");
+            root.addView(createLabel(ctx, "المضيف (IP أو نطاق):"));
+            inputHost = createEditText(ctx, "مثال: google.com أو 8.8.8.8");
             root.addView(inputHost);
 
-            LinearLayout btnRow = new LinearLayout(requireContext());
+            LinearLayout btnRow = new LinearLayout(ctx);
             btnRow.setOrientation(LinearLayout.HORIZONTAL);
             btnRow.setGravity(Gravity.CENTER);
             btnRow.setPadding(0, 16, 0, 16);
 
-            Button btnPing = createButton(requireContext(), "Ping", v -> ping());
-            Button btnDNS = createButton(requireContext(), "DNS Lookup", v -> dnsLookup());
-            Button btnPort = createButton(requireContext(), "Port Scan", v -> portScan());
+            Button btnPing = createButton(ctx, "Ping", v -> ping());
+            Button btnDNS = createButton(ctx, "DNS Lookup", v -> dnsLookup());
+            Button btnPort = createButton(ctx, "Port Scan", v -> portScan());
             btnRow.addView(btnPing);
             btnRow.addView(btnDNS);
             btnRow.addView(btnPort);
             root.addView(btnRow);
 
-            root.addView(createLabel(requireContext(), "النتيجة:"));
-            output = createOutput(requireContext());
+            root.addView(createLabel(ctx, "النتيجة:"));
+            output = createOutput(ctx);
             root.addView(output);
 
             return root;
@@ -511,31 +517,33 @@ public class Main extends AppCompatActivity {
         @Nullable
         @Override
         public View onCreateView(@NonNull android.view.LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-            LinearLayout root = createFragmentRoot(requireContext());
+            android.content.Context ctx = getContext();
+            if (ctx == null) return new LinearLayout(getActivity());
+            LinearLayout root = createFragmentRoot(ctx);
 
             String[] modes = {"AES Encrypt (CBC)", "AES Decrypt (CBC)", "JWT Decode (Header.Payload)", "Hash Verify (SHA-256)"};
 
-            root.addView(createLabel(requireContext(), "الوضع:"));
-            spinnerMode = createSpinner(requireContext(), modes);
+            root.addView(createLabel(ctx, "الوضع:"));
+            spinnerMode = createSpinner(ctx, modes);
             root.addView(spinnerMode);
 
-            root.addView(createLabel(requireContext(), "النص:"));
-            inputText = createEditText(requireContext(), "النص المراد تشفيره/فك تشفيره/فحصه");
+            root.addView(createLabel(ctx, "النص:"));
+            inputText = createEditText(ctx, "النص المراد تشفيره/فك تشفيره/فحصه");
             root.addView(inputText);
 
-            root.addView(createLabel(requireContext(), "المفتاح (Base64):"));
-            inputKey = createEditText(requireContext(), "مفتاح Base64 (32 بايت لـ AES-256)");
+            root.addView(createLabel(ctx, "المفتاح (Base64):"));
+            inputKey = createEditText(ctx, "مفتاح Base64 (32 بايت لـ AES-256)");
             root.addView(inputKey);
 
-            root.addView(createLabel(requireContext(), "IV (Base64) - لـ AES فقط:"));
-            inputIV = createEditText(requireContext(), "IV Base64 (16 بايت)");
+            root.addView(createLabel(ctx, "IV (Base64) - لـ AES فقط:"));
+            inputIV = createEditText(ctx, "IV Base64 (16 بايت)");
             root.addView(inputIV);
 
-            Button btn = createButton(requireContext(), "تنفيذ", v -> process());
+            Button btn = createButton(ctx, "تنفيذ", v -> process());
             root.addView(btn);
 
-            root.addView(createLabel(requireContext(), "النتيجة:"));
-            output = createOutput(requireContext());
+            root.addView(createLabel(ctx, "النتيجة:"));
+            output = createOutput(ctx);
             root.addView(output);
 
             return root;
@@ -629,27 +637,29 @@ public class Main extends AppCompatActivity {
         @Nullable
         @Override
         public View onCreateView(@NonNull android.view.LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-            LinearLayout root = createFragmentRoot(requireContext());
+            android.content.Context ctx = getContext();
+            if (ctx == null) return new LinearLayout(getActivity());
+            LinearLayout root = createFragmentRoot(ctx);
 
             String[] utils = {"تنسيق JSON", "فحص Regex", "مقارنة نصوص", "ترميز ألوان (Hex/RGB)", "حساب إنتروبي", "توليد UUID v4"};
 
-            root.addView(createLabel(requireContext(), "الأداة:"));
-            spinnerUtil = createSpinner(requireContext(), utils);
+            root.addView(createLabel(ctx, "الأداة:"));
+            spinnerUtil = createSpinner(ctx, utils);
             root.addView(spinnerUtil);
 
-            root.addView(createLabel(requireContext(), "المدخلات 1:"));
-            input1 = createEditText(requireContext(), "النص الأول / JSON / Regex pattern / Hex color...");
+            root.addView(createLabel(ctx, "المدخلات 1:"));
+            input1 = createEditText(ctx, "النص الأول / JSON / Regex pattern / Hex color...");
             root.addView(input1);
 
-            root.addView(createLabel(requireContext(), "المدخلات 2 (اختياري):"));
-            input2 = createEditText(requireContext(), "النص الثاني / replacement / RGB values...");
+            root.addView(createLabel(ctx, "المدخلات 2 (اختياري):"));
+            input2 = createEditText(ctx, "النص الثاني / replacement / RGB values...");
             root.addView(input2);
 
-            Button btn = createButton(requireContext(), "تنفيذ", v -> runUtil());
+            Button btn = createButton(ctx, "تنفيذ", v -> runUtil());
             root.addView(btn);
 
-            root.addView(createLabel(requireContext(), "النتيجة:"));
-            output = createOutput(requireContext());
+            root.addView(createLabel(ctx, "النتيجة:"));
+            output = createOutput(ctx);
             root.addView(output);
 
             return root;

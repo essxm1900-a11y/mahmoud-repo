@@ -22,6 +22,10 @@ import androidx.fragment.app.FragmentPagerAdapter;
 import androidx.lifecycle.Lifecycle;
 import androidx.viewpager2.widget.ViewPager2;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+import org.json.JSONTokener;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.math.BigInteger;
@@ -199,6 +203,21 @@ public class Main extends AppCompatActivity {
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
     }
 
+    // JSON pretty print using Android's built-in org.json
+    private static String prettyJson(String json) {
+        try {
+            Object parsed = new JSONTokener(json).nextValue();
+            if (parsed instanceof JSONObject) {
+                return ((JSONObject) parsed).toString(4);
+            } else if (parsed instanceof JSONArray) {
+                return ((JSONArray) parsed).toString(4);
+            }
+            return json;
+        } catch (JSONException e) {
+            return "JSON غير صالح: " + e.getMessage();
+        }
+    }
+
     // ========== Converters Fragment ==========
     public static class ConvertersFragment extends Fragment {
         private Spinner spinnerType;
@@ -208,7 +227,8 @@ public class Main extends AppCompatActivity {
         @Nullable
         @Override
         public View onCreateView(@NonNull android.view.LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-            android.content.Context ctx = getContext();
+            android.content.Context ctx = getActivity();
+            if (ctx == null) ctx = getContext();
             if (ctx == null) return new LinearLayout(getActivity());
             LinearLayout root = createFragmentRoot(ctx);
 
@@ -327,7 +347,8 @@ public class Main extends AppCompatActivity {
         @Nullable
         @Override
         public View onCreateView(@NonNull android.view.LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-            android.content.Context ctx = getContext();
+            android.content.Context ctx = getActivity();
+            if (ctx == null) ctx = getContext();
             if (ctx == null) return new LinearLayout(getActivity());
             LinearLayout root = createFragmentRoot(ctx);
 
@@ -421,7 +442,8 @@ public class Main extends AppCompatActivity {
         @Nullable
         @Override
         public View onCreateView(@NonNull android.view.LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-            android.content.Context ctx = getContext();
+            android.content.Context ctx = getActivity();
+            if (ctx == null) ctx = getContext();
             if (ctx == null) return new LinearLayout(getActivity());
             LinearLayout root = createFragmentRoot(ctx);
 
@@ -517,7 +539,8 @@ public class Main extends AppCompatActivity {
         @Nullable
         @Override
         public View onCreateView(@NonNull android.view.LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-            android.content.Context ctx = getContext();
+            android.content.Context ctx = getActivity();
+            if (ctx == null) ctx = getContext();
             if (ctx == null) return new LinearLayout(getActivity());
             LinearLayout root = createFragmentRoot(ctx);
 
@@ -613,14 +636,6 @@ public class Main extends AppCompatActivity {
             }
         }
 
-        private String prettyJson(String json) {
-            try {
-                return new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(new com.google.gson.JsonParser().parse(json));
-            } catch (Exception e) {
-                return json;
-            }
-        }
-
         private String hash(String s, String algo) throws NoSuchAlgorithmException {
             MessageDigest md = MessageDigest.getInstance(algo);
             byte[] digest = md.digest(s.getBytes(StandardCharsets.UTF_8));
@@ -637,7 +652,8 @@ public class Main extends AppCompatActivity {
         @Nullable
         @Override
         public View onCreateView(@NonNull android.view.LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-            android.content.Context ctx = getContext();
+            android.content.Context ctx = getActivity();
+            if (ctx == null) ctx = getContext();
             if (ctx == null) return new LinearLayout(getActivity());
             LinearLayout root = createFragmentRoot(ctx);
 
@@ -699,14 +715,6 @@ public class Main extends AppCompatActivity {
                 result = "خطأ: " + e.getMessage();
             }
             output.setText(result);
-        }
-
-        private String prettyJson(String json) {
-            try {
-                return new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(new com.google.gson.JsonParser().parse(json));
-            } catch (Exception e) {
-                return "JSON غير صالح: " + e.getMessage();
-            }
         }
 
         private String diff(String a, String b) {

@@ -233,6 +233,11 @@ public class Main extends AppCompatActivity {
         }
     }
 
+    // Java 8 compatible random long in range
+    private long randomLong(long max) {
+        return Math.abs(random.nextLong()) % max;
+    }
+
     // ========== Screen 0: Converters ==========
     private LinearLayout buildConvertersScreen() {
         LinearLayout root = buildScreenRoot();
@@ -321,7 +326,7 @@ public class Main extends AppCompatActivity {
                     break;
                 case "رقم عشوائي":
                     long max = param.isEmpty() ? 1000000 : Long.parseLong(param);
-                    result = String.valueOf(random.nextLong(max) + 1);
+                    result = String.valueOf(randomLong(max) + 1);
                     break;
                 case "سلسلة هكس عشوائية":
                     int blen = param.isEmpty() ? 32 : Integer.parseInt(param);
@@ -375,7 +380,7 @@ public class Main extends AppCompatActivity {
         inputHost = createEditText("مثال: google.com أو 8.8.8.8");
         root.addView(inputHost);
 
-        LinearLayout btnRow = new LinearLayout(this);
+        LinearLayout btnRow = new LinearLayout(Main.this);
         btnRow.setOrientation(LinearLayout.HORIZONTAL);
         btnRow.setGravity(Gravity.CENTER);
         btnRow.setPadding(0, 16, 0, 16);
@@ -405,9 +410,9 @@ public class Main extends AppCompatActivity {
                 while ((line = r.readLine()) != null) sb.append(line).append("\n");
                 int exit = p.waitFor();
                 String res = sb.toString();
-                runOnUiThread(() -> outputNetwork.setText(exit == 0 ? res : "فشل (كود " + exit + "):\n" + res));
+                Main.this.runOnUiThread(() -> outputNetwork.setText(exit == 0 ? res : "فشل (كود " + exit + "):\n" + res));
             } catch (Exception e) {
-                runOnUiThread(() -> outputNetwork.setText("خطأ: " + e.getMessage()));
+                Main.this.runOnUiThread(() -> outputNetwork.setText("خطأ: " + e.getMessage()));
             }
         }).start();
     }
@@ -421,9 +426,9 @@ public class Main extends AppCompatActivity {
                 InetAddress[] addrs = InetAddress.getAllByName(host);
                 StringBuilder sb = new StringBuilder();
                 for (InetAddress a : addrs) sb.append(a.getHostAddress()).append("\n");
-                runOnUiThread(() -> outputNetwork.setText(sb.toString()));
+                Main.this.runOnUiThread(() -> outputNetwork.setText(sb.toString()));
             } catch (Exception e) {
-                runOnUiThread(() -> outputNetwork.setText("خطأ: " + e.getMessage()));
+                Main.this.runOnUiThread(() -> outputNetwork.setText("خطأ: " + e.getMessage()));
             }
         }).start();
     }
@@ -442,7 +447,7 @@ public class Main extends AppCompatActivity {
                 } catch (Exception ignored) {}
             }
             String res = sb.length() > 0 ? sb.toString() : "لا توجد منافذ مفتوحة من القائمة الشائعة";
-            runOnUiThread(() -> outputNetwork.setText(res));
+            Main.this.runOnUiThread(() -> outputNetwork.setText(res));
         }).start();
     }
 

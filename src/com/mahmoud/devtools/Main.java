@@ -380,7 +380,7 @@ public class Main extends AppCompatActivity {
         inputHost = createEditText("مثال: google.com أو 8.8.8.8");
         root.addView(inputHost);
 
-        LinearLayout btnRow = new LinearLayout(Main.this);
+        LinearLayout btnRow = new LinearLayout(this);
         btnRow.setOrientation(LinearLayout.HORIZONTAL);
         btnRow.setGravity(Gravity.CENTER);
         btnRow.setPadding(0, 16, 0, 16);
@@ -410,9 +410,9 @@ public class Main extends AppCompatActivity {
                 while ((line = r.readLine()) != null) sb.append(line).append("\n");
                 int exit = p.waitFor();
                 String res = sb.toString();
-                Main.this.runOnUiThread(() -> outputNetwork.setText(exit == 0 ? res : "فشل (كود " + exit + "):\n" + res));
+                runOnUiThread(() -> outputNetwork.setText(exit == 0 ? res : "فشل (كود " + exit + "):\n" + res));
             } catch (Exception e) {
-                Main.this.runOnUiThread(() -> outputNetwork.setText("خطأ: " + e.getMessage()));
+                runOnUiThread(() -> outputNetwork.setText("خطأ: " + e.getMessage()));
             }
         }).start();
     }
@@ -426,9 +426,9 @@ public class Main extends AppCompatActivity {
                 InetAddress[] addrs = InetAddress.getAllByName(host);
                 StringBuilder sb = new StringBuilder();
                 for (InetAddress a : addrs) sb.append(a.getHostAddress()).append("\n");
-                Main.this.runOnUiThread(() -> outputNetwork.setText(sb.toString()));
+                runOnUiThread(() -> outputNetwork.setText(sb.toString()));
             } catch (Exception e) {
-                Main.this.runOnUiThread(() -> outputNetwork.setText("خطأ: " + e.getMessage()));
+                runOnUiThread(() -> outputNetwork.setText("خطأ: " + e.getMessage()));
             }
         }).start();
     }
@@ -447,7 +447,7 @@ public class Main extends AppCompatActivity {
                 } catch (Exception ignored) {}
             }
             String res = sb.length() > 0 ? sb.toString() : "لا توجد منافذ مفتوحة من القائمة الشائعة";
-            Main.this.runOnUiThread(() -> outputNetwork.setText(res));
+            runOnUiThread(() -> outputNetwork.setText(res));
         }).start();
     }
 
